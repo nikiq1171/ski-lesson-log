@@ -23,6 +23,11 @@
         <div class="stat"><span class="label">已上课成本</span><span class="value" id="sumCost">¥0</span></div>
         <div class="stat highlight"><span class="label">净收入</span><span class="value" id="sumProfit">¥0</span></div>
       </div>
+      <div class="stats expected" title="已上课 + 待上课（不含已取消）">
+        <div class="stat"><span class="label">预计收费</span><span class="value" id="expFee">¥0</span></div>
+        <div class="stat"><span class="label">预计成本</span><span class="value" id="expCost">¥0</span></div>
+        <div class="stat highlight"><span class="label">预计收入</span><span class="value" id="expProfit">¥0</span></div>
+      </div>
       <div class="counts" id="counts"></div>
     </section>
 
@@ -74,9 +79,15 @@
     </section>
 
     <!-- 列表 -->
-    <section class="card">
+    <section class="card" id="records">
       <div class="list-head">
-        <h2>记录</h2>
+        <div class="head-left">
+          <h2>记录</h2>
+          <div class="tabs" id="viewTabs">
+            <button data-view="list" class="active">列表</button>
+            <button data-view="calendar">日历</button>
+          </div>
+        </div>
         <div class="tabs" id="statusTabs">
           <button data-status="all" class="active">全部</button>
           <button data-status="pending">待上课</button>
@@ -85,6 +96,19 @@
         </div>
       </div>
       <div id="list"></div>
+      <div id="calendarView" hidden>
+        <div class="cal-nav">
+          <button class="btn" id="calPrev" aria-label="上个月">‹</button>
+          <span class="cal-title" id="calTitle"></span>
+          <button class="btn" id="calNext" aria-label="下个月">›</button>
+          <button class="btn" id="calToday">今天</button>
+        </div>
+        <div class="cal-grid cal-week">
+          <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span class="we">六</span><span class="we">日</span>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="day-detail" id="dayDetail"></div>
+      </div>
     </section>
 
     <!-- 数据 -->
@@ -97,7 +121,21 @@
         <label class="btn file-btn">恢复备份<input type="file" id="importJson" accept=".json,application/json" hidden /></label>
       </div>
     </section>
+    <footer class="foot">
+      <button type="button" class="link-btn" id="showUpdate">更新说明</button>
+      <span id="versionLabel"></span>
+    </footer>
   </main>
+
+  <!-- 更新弹窗 -->
+  <div class="modal-mask" id="updateModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="updateTitle">
+      <div class="modal-icon">🎉</div>
+      <h3 id="updateTitle">更新说明</h3>
+      <div id="updateBody"></div>
+      <button type="button" class="btn primary block" id="closeUpdate">知道了</button>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>

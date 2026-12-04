@@ -123,9 +123,14 @@
     statusFilter = btn.dataset.status;
     [...$('statusTabs').children].forEach((b) => b.classList.toggle('active', b === btn));
     renderList();
+    renderCalendar();
   });
   $('monthFilter').addEventListener('change', (e) => {
     monthFilter = e.target.value;
+    if (monthFilter !== 'all') {
+      if ((selectedDay || '').slice(0, 7) !== monthFilter) selectedDay = null;
+      calYM = monthFilter;
+    }
     render();
   });
 
@@ -135,8 +140,9 @@
 
   // ---------- 渲染 ----------
   function renderMonthOptions() {
-    const months = [...new Set(lessons.map((l) => (l.date || '').slice(0, 7)).filter(Boolean))].sort().reverse();
-    if (monthFilter !== 'all' && !months.includes(monthFilter)) monthFilter = 'all';
+    const set = new Set(lessons.map((l) => (l.date || '').slice(0, 7)).filter(Boolean));
+    if (monthFilter !== 'all') set.add(monthFilter); // 日历翻到没有课的月份也保留
+    const months = [...set].sort().reverse();
     $('monthFilter').innerHTML =
       `<option value="all">全部月份</option>` +
       months.map((m) => {
@@ -154,11 +160,17 @@
     $('sumCost').textContent = money(cost);
     $('sumProfit').textContent = money(fee - cost);
 
-    const pending = scope.filter((l) => l.status === 'pending');
-    const pendingFee = pending.reduce((s, l) => s + num(l.fee), 0);
+    // 预计 = 所有未取消的（已上课 + 待上课）
+    const active = scope.filter((l) => l.status !== 'cancelled');
+    const expFee = active.reduce((s, l) => s + num(l.fee), 0);
+    const expCost = active.reduce((s, l) => s + costOf(l), 0);
+    $('expFee').textContent = money(expFee);
+    $('expCost').textContent = money(expCost);
+    $('expProfit').textContent = money(expFee - expCost);
+
+    const pending = scope.filter((l) => l.status === 'pending').length;
     const cancelled = scope.filter((l) => l.status === 'cancelled').length;
-    $('counts').textContent =
-      `已上课 ${done.length} 节 · 待上课 ${pending.length} 节（预计收费 ${money(pendingFee)}）· 已取消 ${cancelled} 节`;
+    $('counts').textContent = `已上课 ${done.length} 节 · 待上课 ${pending} 节 · 已取消 ${cancelled} 节`;
   }
 
   function renderDatalists() {
@@ -173,12 +185,10 @@
       .filter((l) => statusFilter === 'all' || l.status === statusFilter)
       .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
 
-    if (!rows.length) {
-      $('list').innerHTML = `<div class="empty">暂无记录</div>`;
-      return;
-    }
+    $('list').innerHTML = rows.length ? rows.map(itemHtml).join('') : `<div class="empty">暂无记录</div>`;
+  }
 
-    $('list').innerHTML = rows.map((l) => {
+  function itemHtml(l) {
       const cost = costOf(l);
       const costParts = [];
       if (num(l.venueCost)) costParts.push(`场地费 ${money(num(l.venueCost))}`);
@@ -207,12 +217,126 @@
           <button class="del" data-act="delete">删除</button>
         </div>
       </div>`;
-    }).join('');
   }
 
-  $('list').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-act]');
+  // ---------- 日历 ----------
+  let view = 'list';
+  let calYM = todayStr().slice(0, 7); // 'YYYY-MM'
+  let selectedDay = todayStr();
+
+  const ymOf = (y, m) => `${y}-${String(m).padStart(2, '0')}`;
+  const dayStr = (y, m, d) => `${ymOf(y, m)}-${String(d).padStart(2, '0')}`;
+
+  function shiftMonth(delta) {
+    let [y, m] = calYM.split('-').map(Number);
+    m += delta;
+    if (m < 1) { m = 12; y--; }
+    if (m > 12) { m = 1; y++; }
+    setCalMonth(ymOf(y, m));
+  }
+
+  // 日历月份与顶部汇总的月份同步
+  function setCalMonth(ym, keepSelected) {
+    calYM = ym;
+    if (!keepSelected && (selectedDay || '').slice(0, 7) !== ym) {
+      selectedDay = todayStr().slice(0, 7) === ym ? todayStr() : null;
+    }
+    monthFilter = ym;
+    render();
+  }
+
+  function renderCalendar() {
+    if (view !== 'calendar') return;
+    const [y, m] = calYM.split('-').map(Number);
+    $('calTitle').textContent = `${y}年${m}月`;
+
+    const byDay = {};
+    lessons
+      .filter((l) => statusFilter === 'all' || l.status === statusFilter)
+      .forEach((l) => (byDay[l.date] = byDay[l.date] || []).push(l));
+    const order = { done: 0, pending: 1, cancelled: 2 };
+    Object.values(byDay).forEach((arr) => arr.sort((a, b) => order[a.status] - order[b.status]));
+
+    const first = new Date(y, m - 1, 1);
+    const lead = (first.getDay() + 6) % 7; // 周一为第一列
+    const daysInMonth = new Date(y, m, 0).getDate();
+    const total = Math.ceil((lead + daysInMonth) / 7) * 7;
+    const today = todayStr();
+
+    let html = '';
+    for (let i = 0; i < total; i++) {
+      const dt = new Date(y, m - 1, 1 - lead + i);
+      const ds = dayStr(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+      const items = byDay[ds] || [];
+      const cls = ['cal-cell'];
+      if (dt.getMonth() !== m - 1) cls.push('other');
+      if (ds === today) cls.push('today');
+      if (ds === selectedDay) cls.push('selected');
+      const chips = items.slice(0, 3).map((l) => `<span class="chip ${l.status}">${esc(l.student)}</span>`).join('');
+      const more = items.length > 3 ? `<span class="chip-more">+${items.length - 3}</span>` : '';
+      const dayFee = items.filter((l) => l.status !== 'cancelled').reduce((s, l) => s + num(l.fee), 0);
+      html += `<button type="button" class="${cls.join(' ')}" data-day="${ds}">
+        <span class="dnum">${dt.getDate()}</span>${chips}${more}
+        ${dayFee ? `<span class="day-fee">${money(dayFee)}</span>` : ''}
+      </button>`;
+    }
+    $('calGrid').innerHTML = html;
+    renderDayDetail(byDay);
+  }
+
+  function renderDayDetail(byDay) {
+    if (!selectedDay) { $('dayDetail').innerHTML = ''; return; }
+    const items = byDay[selectedDay] || [];
+    const [, mo, d] = selectedDay.split('-').map(Number);
+    $('dayDetail').innerHTML = `
+      <div class="day-detail-head">
+        <h3>${mo}月${d}日 ${weekdayOf(selectedDay)} · ${items.length} 节</h3>
+        <button type="button" class="btn" data-add-day="${selectedDay}">＋ 这天约课</button>
+      </div>
+      ${items.length ? items.map(itemHtml).join('') : '<div class="empty">这天没有课</div>'}`;
+  }
+
+  $('calGrid').addEventListener('click', (e) => {
+    const cell = e.target.closest('[data-day]');
+    if (!cell) return;
+    const ds = cell.dataset.day;
+    selectedDay = ds;
+    if (ds.slice(0, 7) !== calYM) setCalMonth(ds.slice(0, 7), true);
+    else renderCalendar();
+  });
+  $('calPrev').addEventListener('click', () => shiftMonth(-1));
+  $('calNext').addEventListener('click', () => shiftMonth(1));
+  $('calToday').addEventListener('click', () => { selectedDay = todayStr(); setCalMonth(todayStr().slice(0, 7), true); });
+
+  $('viewTabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-view]');
     if (!btn) return;
+    view = btn.dataset.view;
+    [...$('viewTabs').children].forEach((b) => b.classList.toggle('active', b === btn));
+    $('list').hidden = view !== 'list';
+    $('calendarView').hidden = view !== 'calendar';
+    if (view === 'calendar') {
+      // 切到日历时，月份跟随当前筛选；“全部月份”则显示本月
+      setCalMonth(monthFilter !== 'all' ? monthFilter : calYM, true);
+    } else {
+      render();
+    }
+  });
+
+  $('records').addEventListener('click', (e) => {
+    const add = e.target.closest('[data-add-day]');
+    if (add) {
+      resetForm();
+      $('date').value = add.dataset.addDay;
+      updateWeekdayPreview();
+      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      $('resort').focus({ preventScroll: true });
+    }
+  });
+
+  $('records').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn || !btn.closest('.item')) return;
     const id = btn.closest('.item').dataset.id;
     const act = btn.dataset.act;
     const l = lessons.find((x) => x.id === id);
@@ -235,6 +359,7 @@
     renderSummary();
     renderDatalists();
     renderList();
+    renderCalendar();
   }
 
   // ---------- 导出 / 导入 ----------
@@ -293,7 +418,59 @@
     }
   });
 
+  // ---------- 更新弹窗 ----------
+  // 发新版本时：改 APP_VERSION，并在 CHANGELOG 最前面加一条。用户下次打开会自动弹出一次。
+  const APP_VERSION = '1.2.0';
+  const CHANGELOG = [
+    {
+      version: '1.2.0',
+      date: '2026-12-04',
+      items: [
+        '汇总新增「预计收费 / 预计成本 / 预计收入」',
+        '预计 = 已上课 + 待上课，不含已取消的课',
+      ],
+    },
+    {
+      version: '1.1.0',
+      date: '2026-12-04',
+      items: [
+        '新增「日历」月视图：在记录里切换「列表 / 日历」',
+        '日历按颜色区分状态：橙色待上课、绿色已上课、灰色已取消',
+        '点某一天查看当天的课，可直接「＋ 这天约课」',
+        '日历翻月时，顶部汇总跟着显示当月收入',
+      ],
+    },
+    {
+      version: '1.0.0',
+      date: '2026-12-04',
+      items: ['约课记录、自动星期、收费与成本、状态切换、月度汇总、导出与备份'],
+    },
+  ];
+  const SEEN_KEY = 'ski-lesson-log-seen-version';
+
+  function showUpdate() {
+    const [latest, ...older] = CHANGELOG;
+    $('updateBody').innerHTML = `
+      <div class="ver">v${latest.version} · ${latest.date}</div>
+      <ul>${latest.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+      ${older.map((c) => `<div class="old"><b>v${c.version}</b> ${c.items.map(esc).join('；')}</div>`).join('')}`;
+    $('updateModal').hidden = false;
+  }
+  function closeUpdate() {
+    $('updateModal').hidden = true;
+    try { localStorage.setItem(SEEN_KEY, APP_VERSION); } catch (e) {}
+  }
+  $('closeUpdate').addEventListener('click', closeUpdate);
+  $('updateModal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeUpdate(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('updateModal').hidden) closeUpdate(); });
+  $('showUpdate').addEventListener('click', showUpdate);
+  $('versionLabel').textContent = 'v' + APP_VERSION;
+
   // ---------- 启动 ----------
   resetForm();
   render();
+
+  let seen = null;
+  try { seen = localStorage.getItem(SEEN_KEY); } catch (e) {}
+  if (seen !== APP_VERSION) showUpdate();
 })();

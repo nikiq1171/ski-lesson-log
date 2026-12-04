@@ -58,6 +58,9 @@ main { max-width: 760px; margin: 0 auto; padding: 12px 12px 40px; }
 .stat .value { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .stat.highlight { background: var(--primary-soft); }
 .stat.highlight .value { color: var(--primary); }
+.stats.expected { margin-top: 8px; }
+.stats.expected .stat { background: transparent; border: 1px dashed var(--line); }
+.stats.expected .stat.highlight { border-color: #b8d4ec; }
 .counts { margin-top: 10px; font-size: 13px; color: var(--muted); }
 
 /* 表单 */
@@ -124,6 +127,73 @@ input:focus, select:focus { outline: 2px solid var(--primary-soft); border-color
 .item-actions .mark-cancel { color: #6d757d; }
 .item-actions .mark-pending { color: var(--pending); border-color: #f1d4a6; }
 .item-actions .del { color: var(--danger); margin-left: auto; border-color: #f0c4be; }
+
+/* 日历 */
+.head-left { display: flex; align-items: center; gap: 10px; }
+.cal-nav { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.cal-nav .btn { padding: 5px 12px; }
+.cal-title { font-weight: 700; font-size: 16px; min-width: 7.5em; text-align: center; }
+#calToday { margin-left: auto; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-week { margin-bottom: 4px; }
+.cal-week span { text-align: center; font-size: 12px; color: var(--muted); }
+.cal-week .we { color: var(--primary); }
+.cal-cell {
+  min-height: 76px; border: 1px solid var(--line); border-radius: 8px; padding: 3px;
+  background: #fff; cursor: pointer; display: flex; flex-direction: column; gap: 2px; overflow: hidden;
+  font: inherit; text-align: left; color: inherit;
+}
+.cal-cell:hover { border-color: var(--primary); }
+.cal-cell.other { background: #f7f9fb; color: #b5bec7; }
+.cal-cell.today .dnum { background: var(--primary); color: #fff; border-radius: 999px; padding: 0 6px; }
+.cal-cell.selected { outline: 2px solid var(--primary); outline-offset: -1px; }
+.dnum { font-size: 12px; font-weight: 600; align-self: flex-start; }
+.chip {
+  font-size: 11px; line-height: 1.35; padding: 1px 4px; border-radius: 4px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.chip.pending { background: var(--pending-soft); color: var(--pending); }
+.chip.done { background: var(--done-soft); color: var(--done); }
+.chip.cancelled { background: var(--cancel-soft); color: #8a939b; text-decoration: line-through; }
+.chip-more { font-size: 11px; color: var(--muted); padding-left: 2px; }
+.day-fee { margin-top: auto; font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.day-detail { margin-top: 14px; }
+.day-detail-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.day-detail-head h3 { margin: 0; font-size: 15px; }
+.day-detail-head .btn { padding: 5px 12px; font-size: 13px; }
+
+@media (max-width: 520px) {
+  .cal-cell { min-height: 62px; padding: 2px; }
+  .chip { font-size: 10px; padding: 0 2px; }
+  .day-fee { display: none; }
+}
+
+/* 页脚 */
+.foot { text-align: center; font-size: 12px; color: var(--muted); padding: 8px 0; display: flex; justify-content: center; gap: 8px; }
+.link-btn { font: inherit; background: none; border: 0; color: var(--primary); cursor: pointer; padding: 0; }
+
+/* 更新弹窗 */
+.modal-mask {
+  position: fixed; inset: 0; background: rgba(15, 30, 45, .45);
+  display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 100;
+  animation: fade .18s ease-out;
+}
+.modal-mask[hidden] { display: none; }
+.modal {
+  background: #fff; border-radius: 16px; width: 100%; max-width: 380px; max-height: 80vh; overflow: auto;
+  padding: 22px 20px 18px; box-shadow: 0 10px 40px rgba(0,0,0,.2);
+  animation: pop .22s ease-out;
+}
+.modal-icon { font-size: 34px; text-align: center; }
+.modal h3 { margin: 4px 0 2px; text-align: center; font-size: 18px; }
+.modal .ver { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+.modal ul { margin: 0 0 16px; padding-left: 20px; }
+.modal li { margin-bottom: 6px; }
+.modal .old { border-top: 1px dashed var(--line); padding-top: 10px; margin-bottom: 16px; font-size: 13px; color: var(--muted); }
+.modal .old b { color: var(--text); }
+.btn.block { width: 100%; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { transform: scale(.94); opacity: 0; } }
 
 .hint { font-size: 13px; color: var(--muted); margin: 0; }
 
