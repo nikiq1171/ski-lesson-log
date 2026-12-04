@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>滑雪约课记录</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="top">
+    <h1>⛷️ 滑雪约课记录</h1>
+  </header>
+
+  <main>
+    <!-- 汇总 -->
+    <section class="card summary">
+      <div class="summary-head">
+        <h2>汇总</h2>
+        <select id="monthFilter" aria-label="按月份筛选"></select>
+      </div>
+      <div class="stats">
+        <div class="stat"><span class="label">已上课收费</span><span class="value" id="sumFee">¥0</span></div>
+        <div class="stat"><span class="label">已上课成本</span><span class="value" id="sumCost">¥0</span></div>
+        <div class="stat highlight"><span class="label">净收入</span><span class="value" id="sumProfit">¥0</span></div>
+      </div>
+      <div class="counts" id="counts"></div>
+    </section>
+
+    <!-- 新增 / 编辑 -->
+    <section class="card">
+      <h2 id="formTitle">新增约课</h2>
+      <form id="lessonForm" autocomplete="off">
+        <input type="hidden" id="editId" />
+        <div class="grid">
+          <label>日期
+            <div class="date-row">
+              <input type="date" id="date" required />
+              <span class="weekday" id="weekdayPreview"></span>
+            </div>
+          </label>
+          <label>雪场
+            <input type="text" id="resort" list="resortList" placeholder="如：万龙" required />
+            <datalist id="resortList"></datalist>
+          </label>
+          <label>学员名称
+            <input type="text" id="student" list="studentList" placeholder="学员姓名" required />
+            <datalist id="studentList"></datalist>
+          </label>
+          <label>收费（元）
+            <input type="number" id="fee" min="0" step="0.01" inputmode="decimal" placeholder="0" required />
+          </label>
+          <label>场地费（元）
+            <input type="number" id="venueCost" min="0" step="0.01" inputmode="decimal" placeholder="0" />
+          </label>
+          <label>雪票（元）
+            <input type="number" id="ticketCost" min="0" step="0.01" inputmode="decimal" placeholder="0" />
+          </label>
+          <label>状态
+            <select id="status">
+              <option value="pending">待上课</option>
+              <option value="done">已上课</option>
+              <option value="cancelled">已取消</option>
+            </select>
+          </label>
+          <label class="full">备注
+            <input type="text" id="note" placeholder="可选" />
+          </label>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn primary" id="submitBtn">保存</button>
+          <button type="button" class="btn" id="cancelEdit" hidden>取消编辑</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 列表 -->
+    <section class="card">
+      <div class="list-head">
+        <h2>记录</h2>
+        <div class="tabs" id="statusTabs">
+          <button data-status="all" class="active">全部</button>
+          <button data-status="pending">待上课</button>
+          <button data-status="done">已上课</button>
+          <button data-status="cancelled">已取消</button>
+        </div>
+      </div>
+      <div id="list"></div>
+    </section>
+
+    <!-- 数据 -->
+    <section class="card tools">
+      <h2>数据</h2>
+      <p class="hint">数据保存在当前浏览器里。换手机或清缓存前，请先备份。</p>
+      <div class="form-actions">
+        <button class="btn" id="exportCsv">导出 Excel（CSV）</button>
+        <button class="btn" id="exportJson">备份（JSON）</button>
+        <label class="btn file-btn">恢复备份<input type="file" id="importJson" accept=".json,application/json" hidden /></label>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
