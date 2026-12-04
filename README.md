@@ -35,7 +35,7 @@
    - `README.md`
 2. 进入仓库 **Settings → Pages**
 3. **Source** 选 `Deploy from a branch`，分支选 `main`，目录选 `/ (root)`，点 **Save**
-4. 等一两分钟，网址会是：`https://你的用户名.github.io/ski-lesson-log/`
+4. 等一两分钟，网址会是：`https://nikiq1171.github.io/ski-lesson-log/`
 5. 手机浏览器打开后，可以“添加到主屏幕”，像 App 一样使用
 
 ## 关于数据
